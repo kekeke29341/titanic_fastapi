@@ -1,5 +1,5 @@
 import os
-from pydantic import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -29,8 +29,7 @@ class Settings(BaseSettings):
     CLEAN_JOBS_INTERVAL_MINUTES: int = int(os.getenv("CLEAN_JOBS_INTERVAL_MINUTES", "60"))
     MAX_JOB_AGE_HOURS: int = int(os.getenv("MAX_JOB_AGE_HOURS", "24"))
     
-    class Config:
-        env_file = ".env"
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
 # Create a global settings object
