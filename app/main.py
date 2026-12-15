@@ -53,7 +53,7 @@ async def predict_sync(data: TitanicData):
     """
     try:
         start_time = time.time()
-        features = data.dict()
+        features = data.model_dump(mode="json")
         
         # Make prediction
         result = ml_model.predict(features)
@@ -91,7 +91,7 @@ async def predict_async(data: TitanicData, background_tasks: BackgroundTasks):
         background_tasks.add_task(
             process_prediction_job,
             job_id=job_id,
-            features=data.dict(),
+            features=data.model_dump(mode="json"),
             ml_model=ml_model,
             job_manager=job_manager
         )

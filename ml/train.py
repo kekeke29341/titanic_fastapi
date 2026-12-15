@@ -1,105 +1,91 @@
+"""Fit the survival model and write model.pkl plus preprocessor.pkl."""
+
+from __future__ import annotations
+
+import argparse
+import logging
 import os
-import pandas as pd
-import numpy as np
+import sys
+
 import joblib
 import lightgbm as lgb
+import pandas as pd
+from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, roc_auc_score
-import sys
-import logging
 
-# Add the parent directory to the path to import app modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from app.config import settings
 from app.utils.preprocessing import create_preprocessing_pipeline, feature_engineering
 
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
 
-def load_data(data_path: str) -> pd.DataFrame:
-    """
-    Load the Titanic dataset.
-    
-    Args:
-        data_path: Path to the data file
-        
-    Returns:
-        DataFrame with Titanic data
-    """
-    logger.info(f"Loading data from {data_path}")
-    try:
-        df = pd.read_csv(data_path)
-        logger.info(f"Loaded {len(df)} records")
-        return df
-    except Exception as e:
-        logger.error(f"Error loading data: {str(e)}")
-        raise
+def load_data(path: str) -> pd.DataFrame:
+    frame = pd.read_csv(path)
+    frame.columns = [column.lower() for column in frame.columns]
+    logger.info("loaded %s rows from %s", len(frame), path)
+    return frame
 
 
-def evaluate_model(model, X_test, y_test):
-    """
-    Evaluate the model and print metrics.
-    
-    Args:
-        model: Trained model
-        X_test: Test features
-        y_test: Test target
-    """
-    y_pred = model.predict(X_test)
-    y_pred_binary = (y_pred > 0.5).astype(int)
-    y_pred_proba = model.predict_proba(X_test)[:, 1]
-    
-    accuracy = accuracy_score(y_test, y_pred_binary)
-    precision = precision_score(y_test, y_pred_binary)
-    recall = recall_score(y_test, y_pred_binary)
-    f1 = f1_score(y_test, y_pred_binary)
-    roc_auc = roc_auc_score(y_test, y_pred_proba)
-    
-    logger.info("Model Evaluation Metrics:")
-    logger.info(f"Accuracy: {accuracy:.4f}")
-    logger.info(f"Precision: {precision:.4f}")
-    logger.info(f"Recall: {recall:.4f}")
-    logger.info(f"F1 Score: {f1:.4f}")
-    logger.info(f"ROC AUC: {roc_auc:.4f}")
-    
-    return {
-        "accuracy": accuracy,
-        "precision": precision,
-        "recall": recall,
-        "f1": f1,
-        "roc_auc": roc_auc
+def evaluate(model, features, target) -> dict[str, float]:
+    predicted = model.predict(features)
+    probability = model.predict_proba(features)[:, 1]
+    scores = {
+        "accuracy": accuracy_score(target, predicted),
+        "precision": precision_score(target, predicted, zero_division=0),
+        "recall": recall_score(target, predicted, zero_division=0),
+        "f1": f1_score(target, predicted, zero_division=0),
+        "roc_auc": roc_auc_score(target, probability),
     }
+    for name, value in scores.items():
+        logger.info("%s %.4f", name, value)
+    return scores
 
 
-def train_model(X_train, y_train, X_val=None, y_val=None):
-    """
-    Train a LightGBM model.
-    
-    Args:
-        X_train: Training features
-        y_train: Training target
-        X_val: Validation features (optional)
-        y_val: Validation target (optional)
-        
-    Returns:
-        Trained model
-    """
-    logger.info("Training LightGBM model")
-    
-    # Define model parameters
-    params = {
-        'objective': 'binary',
-        'metric': 'binary_logloss',
-        'boosting_type': 'gbdt',
-        'learning_rate': 0.05,
-        'num_leaves': 31,
-        'min_data_in_leaf': 20,
-        'max_depth': 6,
-        'feature_fraction': 0.8,
-        'bagging_fraction': 0.8,
-        '
+def train_model(features, target) -> lgb.LGBMClassifier:
+    model = lgb.LGBMClassifier(
+        objective="binary",
+        learning_rate=0.05,
+        num_leaves=31,
+        min_child_samples=1,
+        max_depth=6,
+        subsample=0.8,
+        colsample_bytree=0.8,
+        n_estimators=50,
+        verbosity=-1,
+    )
+    model.fit(features, target)
+    return model
+
+
+def main() -> None:
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", default=os.path.join(root, "data", "sample_titanic.csv"))
+    parser.add_argument("--model-dir", default=settings.MODEL_DIR)
+    args = parser.parse_args()
+
+    frame = feature_engineering(load_data(args.data))
+    if "survived" not in frame.columns:
+        raise SystemExit("the CSV needs a survived column")
+    target = frame["survived"].astype(int)
+    train_frame, test_frame, train_target, test_target = train_test_split(
+        frame, target, test_size=0.25, random_state=0, stratify=target
+    )
+
+    preprocessor, _names = create_preprocessing_pipeline()
+    train_x = preprocessor.fit_transform(train_frame)
+    test_x = preprocessor.transform(test_frame)
+    model = train_model(train_x, train_target)
+    evaluate(model, test_x, test_target)
+
+    os.makedirs(args.model_dir, exist_ok=True)
+    joblib.dump(model, os.path.join(args.model_dir, "model.pkl"))
+    joblib.dump(preprocessor, os.path.join(args.model_dir, "preprocessor.pkl"))
+    logger.info("wrote artifacts to %s", args.model_dir)
+
+
+if __name__ == "__main__":
+    main()

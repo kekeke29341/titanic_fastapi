@@ -1,0 +1,25 @@
+survived,pclass,sex,age,sibsp,parch,fare,embarked,name,cabin
+0,3,male,22,1,0,7.25,S,"Braund, Mr. Owen",
+1,1,female,38,1,0,71.28,C,"Cumings, Mrs. John",C85
+1,3,female,26,0,0,7.92,S,"Heikkinen, Miss. Laina",
+1,1,female,35,1,0,53.1,S,"Futrelle, Mrs. Jacques",C123
+0,3,male,35,0,0,8.05,S,"Allen, Mr. William",
+0,3,male,,0,0,8.46,Q,"Moran, Mr. James",
+0,1,male,54,0,0,51.86,S,"McCarthy, Mr. Timothy",E46
+0,3,male,2,3,1,21.08,S,"Palsson, Master. Gosta",
+1,3,female,27,0,2,11.13,S,"Johnson, Miss. Elisabeth",
+1,2,female,14,1,0,30.07,C,"Nasser, Mrs. Nicholas",
+1,3,female,4,1,1,16.7,S,"Sandstrom, Miss. Marguerite",G6
+1,1,female,58,0,0,26.55,S,"Bonnell, Miss. Elizabeth",C103
+0,3,male,20,0,0,8.05,S,"Saundercock, Mr. William",
+0,3,male,39,1,5,31.27,S,"Andersson, Mr. Anders",
+0,3,female,14,0,0,7.85,S,"Vestrom, Miss. Hulda",
+1,2,female,55,0,0,16,S,"Hewlett, Mrs. Mary",
+0,3,male,2,4,1,29.12,Q,"Rice, Master. Eugene",
+0,2,male,31,0,0,13,S,"Williams, Mr. Charles",
+1,3,female,22,0,0,7.75,Q,"Masselmani, Mrs. Fatima",
+1,1,male,28,0,0,35.5,S,"Fynney, Mr. Joseph",
+0,3,male,19,0,0,7.89,S,"Novel, Mr. Mansouer",
+1,2,male,24,0,0,13,S,"Beesley, Mr. Lawrence",
+0,3,male,40,0,0,7.25,S,"Sloper, Mr. William",
+1,1,female,30,0,0,86.5,S,"Fortune, Miss. Alice",C23

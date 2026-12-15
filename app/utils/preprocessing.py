@@ -83,10 +83,12 @@ def extract_title(name: str) -> str:
     Returns:
         Title (Mr, Mrs, etc.)
     """
-    if pd.isna(name):
+    if not isinstance(name, str) or "," not in name:
         return "Unknown"
-    
-    title = name.split(",")[1].split(".")[0].strip()
+    after_comma = name.split(",", 1)[1]
+    if "." not in after_comma:
+        return "Unknown"
+    title = after_comma.split(".", 1)[0].strip()
     
     # Group rare titles
     if title in ["Capt", "Col", "Major", "Dr", "Rev"]:

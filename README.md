@@ -1,26 +1,23 @@
 # Titanic 生存予測 API
 
-Kaggle の Titanic を題材にした FastAPI の試作です。同期エンドポイントと、バックグラウンドジョブの非同期エンドポイントを分けています。学習済みモデルは同梱していません。
+乗客の属性を受け取り、生存を 0/1 と確率で返す FastAPI です。同期と、ジョブ ID を返す非同期の二本です。
+
+学習と推論で前処理を共有します。`ml/train.py` が学習データだけで前処理を fit し、`model.pkl` と `preprocessor.pkl` を書きます。API はその二つを読んで変換してから予測します。
 
 ## 構成
 
 ```
-app/main.py                 API（uvicorn の入口）
-app/models/prediction.py    リクエストと応答
-app/models/job.py           非同期ジョブ
-app/services/ml_model.py    model.pkl / preprocessor.pkl の読み込みと推論
-app/services/job_manager.py ジョブの保持
-app/utils/preprocessing.py  前処理
-app/config.py               環境変数（API 本体は未使用）
-ml/train.py                 LightGBM の学習スクリプト
-ml/model_artifacts/         学習結果の置き場
+app/main.py                  ルート、同期、非同期、ジョブ参照
+app/models/                  リクエストとジョブ
+app/services/ml_model.py     保存済みモデルの読み込み
+app/services/job_manager.py  プロセス内のジョブ表
+app/utils/preprocessing.py   列の変換
+ml/train.py                  学習
+data/sample_titanic.csv      動作確認用の小さい CSV
+ml/model_artifacts/          学習結果
 ```
 
-以前はハイフン付きのファイル名がルートに並び、`app.*` の import と一致していませんでした。今の配置が import の正です。
-
-## 動かし方
-
-予測 API は `ml/model_artifacts/model.pkl` と `preprocessor.pkl` が必要です。学習データ `data/titanic.csv` を用意してから学習します。
+## 使い方
 
 ```bash
 pip install -r requirements.txt
@@ -28,12 +25,12 @@ python ml/train.py
 uvicorn app.main:app --reload
 ```
 
-`ml/train.py` はデータパスを引数で受け取る関数が中心で、CSV を置いただけでは学習は始まりません。`load_data` / `train_model` を呼び出してください。
+`GET /` が起動確認、`POST /titanic_sync` が予測、`POST /titanic_async` がジョブ作成、`GET /jobs/{job_id}` が結果です。
 
-Docker は依存のインストールと API 起動だけを行います。イメージのビルド時には学習しません。
+Kaggle の CSV で学習するときは列名の大文字を問いません。
 
 ```bash
-docker compose up --build
+python ml/train.py --data data/titanic.csv
 ```
 
-起動後のヘルスチェックは `GET /` です。予測は `POST /titanic_sync` です。
+Docker は学習しません。先に `python ml/train.py` してから `docker compose up --build` してください。

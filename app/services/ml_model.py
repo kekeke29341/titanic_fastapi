@@ -2,6 +2,7 @@ import os
 import joblib
 from typing import Dict, Any
 import numpy as np
+import pandas as pd
 import logging
 
 # Configure logging
@@ -76,10 +77,7 @@ class MLModel:
         Returns:
             Preprocessed features as numpy array
         """
-        # Convert to DataFrame-like structure for preprocessing
-        X = {k: [v] for k, v in features.items()}
-        
-        # Apply preprocessing
-        X_processed = self.preprocessor.transform(X)
+        frame = pd.DataFrame([features])
+        X_processed = self.preprocessor.transform(frame)
         
         return X_processed
